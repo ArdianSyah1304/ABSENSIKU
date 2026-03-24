@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensiku - Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; overflow-x: hidden; }
+        .hidden { display: none !important; }
+        .sidebar { width: 280px; background: #0f172a; min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; }
+        .main-content { margin-left: 280px; padding: 40px; }
+        .mobile-view { max-width: 450px; margin: auto; min-height: 100vh; background: white; position: relative; box-shadow: 0 0 50px rgba(0,0,0,0.05); }
+        .profile-pulse { animation: pulse-border 2s infinite; }
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        @media (max-width: 768px) { .admin-layout-wrapper { display: none; } .main-content { margin-left: 0; } }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div class="bg-white p-10 rounded-[3rem] shadow-2xl w-full max-w-md border border-slate-100">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 bg-emerald-600 rounded-[2rem] flex items-center justify-center text-white text-4xl mx-auto mb-6 shadow-xl">
+                    <i class="fas fa-fingerprint"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-800 tracking-tighter uppercase italic">ABSENSIKU</h1>
+                <p id="role-label" class="text-slate-400 text-[10px] mt-2 font-bold tracking-widest uppercase">Portal Karyawan</p>
+            </div>
+
+            <div class="flex p-1 bg-slate-100 rounded-2xl mb-8">
+                <button onclick="switchTab('user')" id="tab-u" class="flex-1 py-3 text-[10px] font-bold rounded-xl bg-white shadow-sm transition-all uppercase">User Login</button>
+                <button onclick="switchTab('admin')" id="tab-a" class="flex-1 py-3 text-[10px] font-bold rounded-xl text-slate-400 transition-all uppercase">Portal Admin</button>
+            </div>
+
+            <div class="space-y-4">
+                <div id="user-inputs">
+                    <label class="text-[10px] font-bold text-slate-400 ml-4 mb-2 block uppercase">Nama / NIP Karyawan</label>
+                    <input type="text" id="log-user" placeholder="Masukkan Nama Anda" class="w-full bg-slate-50 border-none p-5 rounded-2xl outline-none focus:ring-2 ring-emerald-500 font-bold">
+                </div>
+                <div id="admin-inputs" class="hidden">
+                    <label class="text-[10px] font-bold text-slate-400 ml-4 mb-2 block uppercase">PIN Administrator</label>
+                    <input type="password" id="log-pin" placeholder="••••••••" class="w-full bg-slate-50 border-none p-5 rounded-2xl outline-none focus:ring-2 ring-emerald-500 font-bold">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-emerald-600 text-white font-bold py-5 rounded-2xl shadow-xl hover:bg-emerald-700 transition active:scale-95 uppercase tracking-widest text-sm">Masuk Sistem</button>
+            </div>
+            <p class="text-center text-[9px] text-slate-300 mt-12 font-bold uppercase tracking-[0.2em]">Sistem Absensi v2.0 • Author: Laili</p>
+        </div>
+    </div>
+
+    <div id="user-view" class="hidden min-h-screen">
+        <div class="mobile-view flex flex-col">
+            <div class="bg-emerald-600 p-10 rounded-b-[4rem] text-white shadow-2xl relative">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-black italic tracking-tighter uppercase">ABSENSIKU</h2>
+                    <div id="u-clock" class="text-xs font-mono font-bold bg-black/20 px-3 py-1 rounded-full">00:00</div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="relative">
+                        <img id="u-photo" src="" class="w-16 h-16 rounded-2xl object-cover border-2 border-white/50 profile-pulse bg-slate-100">
+                        <input type="file" id="u-upload" class="hidden" accept="image/*" onchange="uploadPhoto('user')">
+                        <button onclick="document.getElementById('u-upload').click()" class="absolute -bottom-2 -right-2 bg-white text-emerald-600 w-6 h-6 rounded-full text-[10px] shadow-lg"><i class="fas fa-camera"></i></button>
+                    </div>
+                    <div>
+                        <p class="opacity-70 text-[10px] font-bold uppercase tracking-widest">Selamat Datang,</p>
+                        <h3 id="u-display-name" class="text-xl font-black tracking-tighter uppercase leading-none">User</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 flex-1 -mt-6 overflow-y-auto pb-24">
+                <div class="bg-white rounded-[2.5rem] p-6 shadow-xl mb-6 border border-slate-50">
+                    <h4 class="text-[10px] font-black text-emerald-600 uppercase mb-4 tracking-widest italic flex items-center gap-2"><i class="fas fa-university"></i> Profil Lembaga</h4>
+                    <div id="u-lembaga-content" class="text-[10px] text-slate-600 leading-relaxed italic"></div>
+                </div>
+
+                <div class="bg-white rounded-[2.5rem] p-6 shadow-xl mb-6 border border-slate-50">
+                    <h4 class="text-[10px] font-black text-blue-600 uppercase mb-4 tracking-widest italic"><i class="fas fa-bullhorn"></i> Pengumuman Terbaru</h4>
+                    <div class="overflow-hidden rounded-xl border border-slate-100 text-[9px]">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50">
+                                <tr><th class="p-3">Tanggal</th><th class="p-3">Informasi</th></tr>
+                            </thead>
+                            <tbody id="u-announcement-table"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl mb-6 text-white text-center">
+                    <input type="text" id="u-nip-confirm" placeholder="Masukkan NIP Anda" class="w-full bg-slate-800 border-none p-4 rounded-2xl mb-6 text-center text-xs outline-none focus:ring-1 ring-emerald-500 font-bold">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="submitAbsen('Hadir')" class="bg-emerald-500 py-4 rounded-2xl font-black text-[9px] uppercase hover:bg-emerald-600 transition">Hadir</button>
+                        <button onclick="submitAbsen('Izin')" class="bg-yellow-500 py-4 rounded-2xl font-black text-[9px] uppercase hover:bg-yellow-600 transition">Izin</button>
+                        <button onclick="submitAbsen('Sakit')" class="bg-red-500 py-4 rounded-2xl font-black text-[9px] uppercase hover:bg-red-600 transition">Sakit</button>
+                        <button onclick="submitAbsen('Lainnya')" class="bg-blue-500 py-4 rounded-2xl font-black text-[9px] uppercase hover:bg-blue-600 transition">Lainnya</button>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 p-6 rounded-3xl border border-blue-100 mb-6">
+                    <p class="text-[10px] font-black text-blue-800 mb-3 uppercase italic tracking-widest">Pusat Bantuan</p>
+                    <textarea id="u-help-msg" class="w-full bg-white rounded-2xl p-4 text-[10px] h-20 outline-none font-bold" placeholder="Tulis kendala Anda..."></textarea>
+                    <button onclick="sendHelp()" class="w-full bg-blue-600 text-white py-3 rounded-xl mt-3 text-[10px] font-bold uppercase">Kirim Pesan</button>
+                </div>
+
+                <h4 class="font-bold text-slate-800 mb-4 ml-2 text-xs uppercase italic">Riwayat Absensi</h4>
+                <div id="u-history" class="space-y-3"></div>
+            </div>
+
+            <nav class="absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md p-5 border-t flex justify-around shadow-2xl z-50 rounded-t-3xl">
+                <button onclick="location.reload()" class="text-slate-300 flex flex-col items-center gap-1 hover:text-red-500 transition"><i class="fas fa-sign-out-alt"></i><span class="text-[9px] font-bold">Logout</span></button>
+            </nav>
+        </div>
+    </div>
+
+    <div id="admin-view" class="hidden admin-layout-wrapper">
+        <aside class="sidebar p-8">
+            <div class="text-white font-black text-2xl tracking-tighter mb-12 flex items-center gap-3 italic uppercase">
+                <img id="side-logo" src="" class="w-10 h-10 rounded-lg object-cover bg-emerald-500">
+                ABSENSIKU
+            </div>
+            <nav class="space-y-1">
+                <button onclick="navAdmin('dash')" class="w-full text-left p-4 rounded-2xl text-slate-400 hover:bg-slate-800 hover:text-white transition font-bold text-xs flex items-center gap-3 uppercase"><i class="fas fa-chart-line"></i> Dashboard</button>
+                <button onclick="renderCRUD('karyawan')" class="w-full text-left p-4 rounded-2xl text-slate-400 hover:bg-slate-800 hover:text-white transition font-bold text-xs flex items-center gap-3 uppercase"><i class="fas fa-users"></i> Karyawan</button>
+                <button onclick="renderCRUD('info')" class="w-full text-left p-4 rounded-2xl text-slate-400 hover:bg-slate-800 hover:text-white transition font-bold text-xs flex items-center gap-3 uppercase"><i class="fas fa-bullhorn"></i> Pengumuman</button>
+                <button onclick="renderAdminLog()" class="w-full text-left p-4 rounded-2xl text-slate-400 hover:bg-slate-800 hover:text-white transition font-bold text-xs flex items-center gap-3 uppercase"><i class="fas fa-list-check"></i> Monitoring</button>
+                <button onclick="renderAdminInbox()" class="w-full text-left p-4 rounded-2xl text-slate-400 hover:bg-slate-800 hover:text-white transition font-bold text-xs flex items-center justify-between uppercase">
+                    <span class="flex items-center gap-3"><i class="fas fa-envelope"></i> Inbox</span>
+                    <span id="notif-badge" class="bg-red-500 text-white text-[9px] px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button onclick="navAdmin('settings')" class="w-full text-left p-4 rounded-2xl text-slate-400 hover:bg-slate-800 hover:text-white transition font-bold text-xs flex items-center gap-3 uppercase"><i class="fas fa-gears"></i> Pengaturan</button>
+                <button onclick="location.reload()" class="w-full text-left p-4 rounded-2xl text-red-400 hover:bg-red-900/20 transition font-bold text-xs flex items-center gap-3 uppercase mt-10"><i class="fas fa-sign-out-alt"></i> Keluar</button>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="flex justify-between items-center mb-10 bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-50">
+                <div class="flex items-center gap-4">
+                    <img id="admin-photo" src="" class="w-14 h-14 rounded-2xl object-cover shadow-lg profile-pulse bg-slate-100">
+                    <div>
+                        <h2 class="text-xl font-black text-slate-800 uppercase italic">Control Panel</h2>
+                        <p class="text-slate-400 font-bold text-[10px] tracking-widest uppercase">Admin: Laili</p>
+                    </div>
+                </div>
+                <div id="admin-clock" class="text-xs font-mono font-bold text-emerald-600 bg-emerald-50 px-6 py-2 rounded-full border border-emerald-100">00:00:00</div>
+            </header>
+            <div id="admin-area"></div>
+        </main>
+    </div>
+
+    <div id="modal-box" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-6 z-[999]">
+        <div class="bg-white w-full max-w-md rounded-[3rem] p-10 shadow-2xl relative">
+            <button onclick="closeModal()" class="absolute top-8 right-8 text-slate-300"><i class="fas fa-times"></i></button>
+            <h3 id="m-title" class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-8 italic">Kelola Data</h3>
+            <div id="m-inputs" class="space-y-4 mb-10"></div>
+            <button onclick="saveToDB()" class="w-full bg-emerald-600 text-white font-bold py-5 rounded-2xl shadow-xl hover:bg-emerald-700 transition uppercase tracking-widest text-xs">Simpan Data</button>
+        </div>
+    </div>
+
+    <script>
+        const VULGAR = ['anjing', 'babi', 'tolol', 'goblok', 'bangsat', 'kontol', 'memek', 'jancok'];
+        
+        // Data Defaults
+        const INITIAL_DB = {
+            karyawan: [{nama:'Laili', nip:'ADM-01'}],
+            info: [{tgl:'2026-03-24', ket:'Sistem Absensiku Online Resmi Aktif'}],
+            lembaga: { sejarah: 'Lembaga ini didirikan untuk mempermudah manajemen kehadiran digital.', visi: 'Menjadi sistem absensi terbaik.', misi: 'Memberikan layanan absensi cepat dan akurat.' },
+            log: [],
+            inbox: [],
+            banned: [],
+            settings: {pin:'1234', photo: null, userPhotos: {}}
+        };
+
+        let db = JSON.parse(localStorage.getItem('ard_absensiku')) || JSON.parse(JSON.stringify(INITIAL_DB));
+
+        const save = () => {
+            localStorage.setItem('ard_absensiku', JSON.stringify(db));
+            const badge = document.getElementById('notif-badge');
+            if(badge) badge.innerText = db.inbox.length;
+        };
+
+        let userLogin = '';
+        let dType = ''; let dIdx = null;
+
+        // --- AUTH & NAV ---
+        function switchTab(t) {
+            if (t === 'admin') {
+                const p = prompt("Masukkan PIN Admin:");
+                if (p !== db.settings.pin) return alert("Akses Ditolak!");
+            }
+            document.getElementById('tab-u').className = t === 'user' ? 'flex-1 py-3 text-[10px] font-bold rounded-xl bg-white shadow-sm transition-all uppercase' : 'flex-1 py-3 text-[10px] font-bold rounded-xl text-slate-400 transition-all uppercase';
+            document.getElementById('tab-a').className = t === 'admin' ? 'flex-1 py-3 text-[10px] font-bold rounded-xl bg-white shadow-sm transition-all uppercase' : 'flex-1 py-3 text-[10px] font-bold rounded-xl text-slate-400 transition-all uppercase';
+            document.getElementById('user-inputs').className = t === 'user' ? 'block' : 'hidden';
+            document.getElementById('admin-inputs').className = t === 'admin' ? 'block' : 'hidden';
+            document.getElementById('role-label').innerText = t === 'admin' ? 'Portal Administrator' : 'Portal Karyawan';
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('log-user').value;
+            const p = document.getElementById('log-pin').value;
+
+            if (document.getElementById('admin-inputs').className === 'block') {
+                if (p === db.settings.pin) {
+                    document.getElementById('login-page').classList.add('hidden');
+                    document.getElementById('admin-view').classList.remove('hidden');
+                    loadProfiles(); navAdmin('dash');
+                } else alert("PIN Salah!");
+            } else {
+                if (db.banned.includes(u.toLowerCase())) return alert("AKUN ANDA DIBLOKIR!");
+                if (u) {
+                    userLogin = u;
+                    document.getElementById('login-page').classList.add('hidden');
+                    document.getElementById('user-view').classList.remove('hidden');
+                    document.getElementById('u-display-name').innerText = u;
+                    loadProfiles(); renderUserArea();
+                } else alert("Masukkan Nama!");
+            }
+        }
+
+        function uploadPhoto(type) {
+            const input = type === 'admin' ? document.getElementById('admin-upload') : document.getElementById('u-upload');
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                if (type === 'admin') {
+                    db.settings.photo = reader.result;
+                } else {
+                    db.settings.userPhotos[userLogin] = reader.result;
+                }
+                save();
+                loadProfiles();
+                if (type === 'admin' && document.getElementById('admin-area').innerHTML.includes('Pengaturan')) navAdmin('settings');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function loadProfiles() {
+            const defaultAdmin = "https://ui-avatars.com/api/?name=Admin&background=10b981&color=fff";
+            const adminImg = db.settings.photo || defaultAdmin;
+            
+            if(document.getElementById('admin-photo')) document.getElementById('admin-photo').src = adminImg;
+            if(document.getElementById('side-logo')) document.getElementById('side-logo').src = adminImg;
+            
+            if (userLogin) {
+                const userImg = db.settings.userPhotos[userLogin] || `https://ui-avatars.com/api/?name=${userLogin}&background=random`;
+                document.getElementById('u-photo').src = userImg;
+            }
+        }
+
+        // --- USER FEATURES ---
+        function renderUserArea() {
+            // Lembaga Content
+            document.getElementById('u-lembaga-content').innerHTML = `
+                <p class="mb-2"><b>Sejarah:</b> ${db.lembaga.sejarah}</p>
+                <p class="mb-2"><b>Visi:</b> ${db.lembaga.visi}</p>
+                <p><b>Misi:</b> ${db.lembaga.misi}</p>
+            `;
+            // Announcement Table
+            const table = document.getElementById('u-announcement-table');
+            table.innerHTML = db.info.map(i => `<tr class="border-b">
+                <td class="p-3 font-bold text-emerald-600 whitespace-nowrap">${i.tgl}</td>
+                <td class="p-3 text-slate-600">${i.ket}</td>
+            </tr>`).join('');
+            
+            renderUserLogs();
+        }
+
+        function submitAbsen(st) {
+            const nip = document.getElementById('u-nip-confirm').value;
+            if(!nip) return alert("Masukkan NIP!");
+            const photo = db.settings.userPhotos[userLogin] || null;
+            db.log.unshift({ 
+                time: new Date().toLocaleString('id-ID'), 
+                name: userLogin, 
+                nip: nip, 
+                stat: st,
+                photo: photo 
+            });
+            save(); alert("Absensi Berhasil!"); renderUserLogs();
+        }
+
+        function renderUserLogs() {
+            const area = document.getElementById('u-history');
+            const logs = db.log.filter(x => x.name === userLogin).slice(0, 5);
+            area.innerHTML = logs.map(l => `<div class="bg-white p-4 rounded-2xl border flex justify-between items-center shadow-sm">
+                <div><p class="text-[9px] font-black uppercase text-slate-800">${l.time}</p><p class="text-[8px] text-slate-400">Status: ${l.stat}</p></div>
+                <span class="text-[8px] font-black px-3 py-1 rounded-full ${l.stat==='Hadir'?'bg-emerald-500':'bg-blue-500'} text-white uppercase">${l.stat}</span>
+            </div>`).join('');
+        }
+
+        function sendHelp() {
+            const m = document.getElementById('u-help-msg').value;
+            if(!m) return;
+            if (VULGAR.some(v => m.toLowerCase().includes(v))) {
+                db.banned.push(userLogin.toLowerCase());
+                save(); alert("KATA KASAR TERDETEKSI! AKUN DIBLOKIR!");
+                location.reload(); return;
+            }
+            db.inbox.unshift({ user: userLogin, msg: m, time: new Date().toLocaleString('id-ID') });
+            save(); alert("Pesan Terkirim!"); document.getElementById('u-help-msg').value = '';
+        }
+
+        // --- ADMIN ENGINE ---
+        function navAdmin(p) {
+            const area = document.getElementById('admin-area');
+            if (p === 'dash') {
+                area.innerHTML = `
+                <div class="bg-slate-900 p-16 rounded-[4rem] text-white relative overflow-hidden shadow-2xl mb-10">
+                    <h2 class="text-4xl font-black italic tracking-tighter mb-4 uppercase">DASHBOARD UTAMA</h2>
+                    <p class="text-slate-400 text-sm max-w-md font-medium">Monitoring sistem kehadiran dan manajemen data oleh Laili.</p>
+                    <i class="fas fa-fingerprint absolute -right-10 -bottom-10 text-[300px] opacity-5"></i>
+                </div>
+                <div class="grid grid-cols-3 gap-8">
+                    <div class="bg-white p-10 rounded-[3rem] shadow-sm border text-center">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Total Karyawan</p>
+                        <h3 class="text-3xl font-black">${db.karyawan.length}</h3>
+                    </div>
+                    <div class="bg-white p-10 rounded-[3rem] shadow-sm border text-center">
+                        <p class="text-[10px] font-bold text-emerald-500 uppercase">Log Absensi</p>
+                        <h3 class="text-3xl font-black text-emerald-600">${db.log.length}</h3>
+                    </div>
+                    <div class="bg-white p-10 rounded-[3rem] shadow-sm border text-center">
+                        <p class="text-[10px] font-bold text-red-400 uppercase">User Diblokir</p>
+                        <h3 class="text-3xl font-black text-red-500">${db.banned.length}</h3>
+                    </div>
+                </div>`;
+            } else if (p === 'settings') {
+                area.innerHTML = `
+                <div class="grid grid-cols-2 gap-8">
+                    <div class="bg-white p-10 rounded-[4rem] shadow-sm border">
+                        <h4 class="font-black text-slate-800 mb-8 uppercase italic">Profil Admin & PIN</h4>
+                        <div class="space-y-6">
+                            <div class="p-6 bg-slate-50 rounded-3xl border flex items-center gap-6">
+                                <img src="${db.settings.photo || ''}" class="w-20 h-20 rounded-2xl bg-slate-200 object-cover" id="prev-adm">
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase text-slate-400 mb-2">Ubah Foto Profil</p>
+                                    <input type="file" id="admin-upload" onchange="uploadPhoto('admin')" class="text-xs">
+                                </div>
+                            </div>
+                            <div class="p-6 bg-slate-50 rounded-3xl border flex justify-between items-center">
+                                <span class="text-xs font-bold uppercase text-slate-400">PIN Keamanan</span>
+                                <input type="password" id="set-pin" value="${db.settings.pin}" class="bg-white border p-3 rounded-2xl text-xs font-bold w-32 text-center">
+                            </div>
+                            <button onclick="db.settings.pin = document.getElementById('set-pin').value; save(); alert('Tersimpan!')" class="w-full bg-emerald-600 text-white py-5 rounded-3xl font-black text-xs uppercase shadow-lg">Update Profil</button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-10 rounded-[4rem] shadow-sm border">
+                        <h4 class="font-black text-slate-800 mb-8 uppercase italic">Sistem & Lembaga</h4>
+                        <div class="space-y-4">
+                            <input id="set-sejarah" placeholder="Sejarah Lembaga" value="${db.lembaga.sejarah}" class="w-full bg-slate-50 p-4 rounded-2xl text-xs font-bold border-none outline-none">
+                            <input id="set-visi" placeholder="Visi" value="${db.lembaga.visi}" class="w-full bg-slate-50 p-4 rounded-2xl text-xs font-bold border-none outline-none">
+                            <textarea id="set-misi" placeholder="Misi" class="w-full bg-slate-50 p-4 rounded-2xl text-xs font-bold border-none outline-none h-20">${db.lembaga.misi}</textarea>
+                            <button onclick="updateLembaga()" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-black text-xs uppercase mb-10">Simpan Data Lembaga</button>
+                            
+                            <hr class="my-6">
+                            <p class="text-[10px] font-black text-red-500 uppercase italic mb-2">Bahaya: Reset Permanent</p>
+                            <button onclick="factoryReset()" class="w-full bg-red-100 text-red-600 py-4 rounded-2xl font-black text-xs uppercase hover:bg-red-600 hover:text-white transition">Reset Semua Data</button>
+                        </div>
+                    </div>
+                </div>`;
+            }
+        }
+
+        function updateLembaga() {
+            db.lembaga.sejarah = document.getElementById('set-sejarah').value;
+            db.lembaga.visi = document.getElementById('set-visi').value;
+            db.lembaga.misi = document.getElementById('set-misi').value;
+            save(); alert("Data Lembaga Terupdate!");
+        }
+
+        function factoryReset() {
+            if(confirm("PERINGATAN! Semua data (Karyawan, Log, Pengumuman, Foto) akan dihapus PERMANEN. Lanjutkan?")) {
+                localStorage.removeItem('ard_absensiku');
+                location.reload();
+            }
+        }
+
+        function renderCRUD(t) {
+            dType = t;
+            const area = document.getElementById('admin-area');
+            area.innerHTML = `<div class="bg-white rounded-[4rem] shadow-sm border overflow-hidden">
+                <div class="p-10 border-b flex justify-between items-center bg-slate-50">
+                    <h5 class="text-[10px] font-black text-slate-400 uppercase tracking-widest italic">Kelola ${t === 'info' ? 'Pengumuman' : 'Karyawan'}</h5>
+                    <button onclick="openModal('${t}')" class="bg-emerald-600 text-white px-8 py-3 rounded-xl text-[10px] font-black uppercase shadow-lg">+ Tambah Baru</button>
+                </div>
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 text-[10px] font-black text-slate-400 uppercase">
+                        <tr><th class="p-8">Nama / Tgl</th><th class="p-8">${t==='karyawan'?'NIP':'Isi Pesan'}</th><th class="p-8">Aksi</th></tr>
+                    </thead>
+                    <tbody class="text-sm">
+                        ${db[t].map((it, i) => `<tr class="border-b hover:bg-slate-50 transition">
+                            <td class="p-8 font-bold text-slate-800 uppercase italic">${it.nama || it.tgl}</td>
+                            <td class="p-8 text-slate-500 font-medium">${it.nip || it.ket}</td>
+                            <td class="p-8 flex gap-4">
+                                <button onclick="openModal('${t}', ${i})" class="text-emerald-500 hover:scale-125 transition"><i class="fas fa-edit"></i></button>
+                                <button onclick="delData('${t}', ${i})" class="text-red-400 hover:scale-125 transition"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+        }
+
+        function renderAdminLog() {
+            const area = document.getElementById('admin-area');
+            area.innerHTML = `<div class="bg-white rounded-[4rem] shadow-sm border overflow-hidden">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-900 text-white uppercase font-black italic">
+                        <tr><th class="p-8">Profil</th><th class="p-8">Waktu</th><th class="p-8">Karyawan</th><th class="p-8">Status</th></tr>
+                    </thead>
+                    <tbody>
+                        ${db.log.map(l => `<tr class="border-b">
+                            <td class="p-8"><img src="${l.photo || 'https://ui-avatars.com/api/?name='+l.name}" class="w-10 h-10 rounded-xl object-cover"></td>
+                            <td class="p-8 font-mono text-slate-400">${l.time}</td>
+                            <td class="p-8 font-bold text-slate-700 uppercase italic">${l.name}</td>
+                            <td class="p-8"><span class="px-3 py-1 rounded-full text-[9px] font-black uppercase ${l.stat==='Hadir'?'bg-emerald-100 text-emerald-600':'bg-blue-100 text-blue-600'}">${l.stat}</span></td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>`;
+        }
+
+        function renderAdminInbox() {
+            const area = document.getElementById('admin-area');
+            area.innerHTML = `<div class="grid grid-cols-2 gap-8">${db.inbox.map((p, i) => `<div class="bg-white p-10 rounded-[3rem] border shadow-sm relative group">
+                <button onclick="db.inbox.splice(${i},1); save(); renderAdminInbox();" class="absolute top-8 right-8 text-red-200 group-hover:text-red-400 transition"><i class="fas fa-trash"></i></button>
+                <p class="text-[10px] font-black text-slate-300 mb-2 uppercase italic">${p.time}</p>
+                <h5 class="font-bold text-slate-800 mb-2 uppercase italic">${p.user}</h5>
+                <p class="text-xs text-slate-500 font-medium italic leading-relaxed">"${p.msg}"</p>
+            </div>`).join('')}</div>`;
+        }
+
+        function openModal(t, i = null) {
+            dType = t; dIdx = i;
+            document.getElementById('modal-box').classList.remove('hidden');
+            const box = document.getElementById('m-inputs');
+            const it = i !== null ? db[t][i] : {nama:'', nip:'', tgl: new Date().toISOString().split('T')[0], ket:''};
+            
+            if (t === 'karyawan') {
+                box.innerHTML = `<input id="v1" value="${it.nama}" placeholder="Nama Karyawan" class="w-full bg-slate-50 p-5 rounded-2xl outline-none font-bold text-sm">
+                                 <input id="v2" value="${it.nip}" placeholder="NIP" class="w-full bg-slate-50 p-5 rounded-2xl outline-none font-bold text-sm">`;
+            } else {
+                box.innerHTML = `<input id="v1" type="date" value="${it.tgl}" class="w-full bg-slate-50 p-5 rounded-2xl outline-none font-bold text-sm">
+                                 <textarea id="v2" placeholder="Isi Pengumuman" class="w-full bg-slate-50 p-5 rounded-2xl outline-none font-bold text-sm h-32">${it.ket}</textarea>`;
+            }
+        }
+
+        function closeModal() { document.getElementById('modal-box').classList.add('hidden'); }
+        
+        function saveToDB() {
+            const val1 = document.getElementById('v1').value; const val2 = document.getElementById('v2').value;
+            const item = dType === 'karyawan' ? {nama:val1, nip:val2} : {tgl:val1, ket:val2};
+            if(dIdx === null) db[dType].unshift(item); else db[dType][dIdx] = item;
+            save(); closeModal(); renderCRUD(dType);
+        }
+
+        function delData(t, i) { if(confirm('Hapus data ini?')) { db[t].splice(i,1); save(); renderCRUD(t); } }
+
+        // Clock Script
+        setInterval(() => {
+            const d = new Date();
+            const timeStr = d.getHours().toString().padStart(2,'0') + ":" + d.getMinutes().toString().padStart(2, '0');
+            if(document.getElementById('u-clock')) document.getElementById('u-clock').innerText = timeStr;
+            if(document.getElementById('admin-clock')) document.getElementById('admin-clock').innerText = d.toLocaleTimeString('id-ID');
+        }, 1000);
+
+        // Initial Load
+        loadProfiles();
+    </script>
+</body>
+</html>
